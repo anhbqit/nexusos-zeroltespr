@@ -1,7 +1,7 @@
 #!/bin/bash
 # Runs inside an ubuntu:18.04 container (Oreo's toolchain expects an old host). /work is the big disk.
 set -o pipefail  # no -u: build/envsetup.sh uses unset variables
-TARGET="${TARGET:-nexus_zeroltespr-userdebug}"
+TARGET="${TARGET:-lineage_zeroltespr-userdebug}"
 BUILD_MINUTES="${BUILD_MINUTES:-270}"
 export DEBIAN_FRONTEND=noninteractive LC_ALL=C USER=root
 log() { echo "::group::$*"; }
