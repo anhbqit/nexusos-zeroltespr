@@ -1,11 +1,11 @@
-name: Build LineageOS 15.1 for zeroltespr
+name: Build NexusOS 8.1 for zeroltespr
 
 on:
   workflow_dispatch:
     inputs:
       target:
         description: lunch target
-        default: lineage_zeroltespr-userdebug
+        default: nexus_zeroltespr-userdebug
 
 jobs:
   build:

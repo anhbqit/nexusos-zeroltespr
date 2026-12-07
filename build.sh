@@ -1,7 +1,7 @@
 #!/bin/bash
 # Runs inside an ubuntu:18.04 container (Oreo's toolchain expects an old host). /work is the big disk.
 set -o pipefail  # no -u: build/envsetup.sh uses unset variables
-TARGET="${TARGET:-lineage_zeroltespr-userdebug}"
+TARGET="${TARGET:-nexus_zeroltespr-userdebug}"
 BUILD_MINUTES="${BUILD_MINUTES:-270}"
 export DEBIAN_FRONTEND=noninteractive LC_ALL=C USER=root
 log() { echo "::group::$*"; }
@@ -20,8 +20,8 @@ git config --global color.ui false
 end
 
 mkdir -p /work/src && cd /work/src
-log "Sync LineageOS 15.1 + TeamNexus device repos"
-repo init -q -u https://github.com/LineageOS/android.git -b lineage-15.1 --depth=1 --no-clone-bundle --git-lfs || exit 1
+log "Sync NexusOS 8.1 (TeamNexus/android nx-8.1) + zeroltespr repos"
+repo init -q -u https://github.com/TeamNexus/android.git -b nx-8.1 --depth=1 --no-clone-bundle --git-lfs -g default,-infra,-darwin,-mips || exit 1
 mkdir -p .repo/local_manifests && cp /repo/local_manifests/*.xml .repo/local_manifests/
 repo sync -c -j8 --no-tags --no-clone-bundle --optimized-fetch --force-sync -q || { echo "::error::repo sync failed"; exit 1; }
 df -h /work | tail -1
@@ -41,4 +41,4 @@ ccache -s | head -8
 cp /work/build-tail.log /repo/ 2>/dev/null
 if [ "$rc" = 124 ]; then echo "::warning::Time cap hit - ccache saved, run the workflow again to continue"; exit 0; fi
 if [ "$rc" != 0 ]; then grep -n -i -E "error|failed" /work/build-tail.log | tail -40; exit "$rc"; fi
-mkdir -p /repo/out && cp out/target/product/zeroltespr/lineage-*.zip* /repo/out/ && ls -la /repo/out
+mkdir -p /repo/out && cp out/target/product/zeroltespr/*.zip* /repo/out/ && ls -la /repo/out
