@@ -9,7 +9,9 @@ end() { echo "::endgroup::"; }
 
 log "Install host packages"
 for i in 1 2 3 4 5; do apt-get update -qq && break; echo "apt update failed (try $i), retrying"; rm -rf /var/lib/apt/lists/*; sleep 20; done
-apt-get install -y -qq bc bison build-essential ccache curl flex g++-multilib gcc-multilib git gnupg gperf \
+mkdir -p /work/apt-cache/partial
+# apt cache on the big disk: the runner root disk is sometimes nearly full
+apt-get install -y -qq -o dir::cache::archives=/work/apt-cache bc bison build-essential ccache curl flex g++-multilib gcc-multilib git gnupg gperf \
   imagemagick lib32ncurses5-dev lib32readline-dev lib32z1-dev liblz4-tool libncurses5 libncurses5-dev \
   libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool squashfs-tools xsltproc \
   zip zlib1g-dev openjdk-8-jdk python python3 unzip git-lfs >/dev/null || exit 1

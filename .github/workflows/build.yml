@@ -36,7 +36,7 @@ jobs:
       - name: Sync and build (ubuntu 18.04 container)
         run: |
           sudo chown -R "$(id -u):$(id -g)" /work
-          df -h /work
+          df -h / /work
           docker run --rm -e TARGET='${{ inputs.target }}' -e BUILD_MINUTES=250 \
             -v /work:/work -v "$PWD":/repo ubuntu:18.04 bash /repo/build.sh
 
