@@ -8,7 +8,7 @@ log() { echo "::group::$*"; }
 end() { echo "::endgroup::"; }
 
 log "Install host packages"
-apt-get update -qq || { sed -i 's#http://\(archive\|security\).ubuntu.com#http://old-releases.ubuntu.com#g' /etc/apt/sources.list; apt-get update -qq; }
+for i in 1 2 3 4 5; do apt-get update -qq && break; echo "apt update failed (try $i), retrying"; rm -rf /var/lib/apt/lists/*; sleep 20; done
 apt-get install -y -qq bc bison build-essential ccache curl flex g++-multilib gcc-multilib git gnupg gperf \
   imagemagick lib32ncurses5-dev lib32readline-dev lib32z1-dev liblz4-tool libncurses5 libncurses5-dev \
   libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool squashfs-tools xsltproc \
