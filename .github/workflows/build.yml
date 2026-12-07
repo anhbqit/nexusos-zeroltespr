@@ -15,8 +15,8 @@ jobs:
       - name: Free disk space (merge root + /mnt into one big volume)
         uses: easimon/maximize-build-space@v10
         with:
-          root-reserve-mb: 12288
-          swap-size-mb: 8192
+          root-reserve-mb: 20480  # room for the ccache tarball that actions/cache builds on /
+          swap-size-mb: 4096
           build-mount-path: /work
           remove-dotnet: true
           remove-android: true
@@ -36,10 +36,12 @@ jobs:
       - name: Sync and build (ubuntu 18.04 container)
         run: |
           sudo chown -R "$(id -u):$(id -g)" /work
-          # keep the container's files on the big volume; the runner root disk is small
+          # keep the container's files on the big volume; the runner root disk is small.
+          # Newer Docker uses the containerd image store (on /), which ignores data-root, so turn it off.
           sudo systemctl stop docker docker.socket
-          echo '{"data-root":"/work/docker"}' | sudo tee /etc/docker/daemon.json
+          echo '{"data-root":"/work/docker","features":{"containerd-snapshotter":false}}' | sudo tee /etc/docker/daemon.json
           sudo systemctl start docker
+          docker info --format 'docker root={{.DockerRootDir}} driver={{.Driver}}'
           df -h / /work
           docker run --rm -e TARGET='${{ inputs.target }}' -e BUILD_MINUTES=250 \
             -v /work:/work -v "$PWD":/repo ubuntu:18.04 bash /repo/build.sh
