@@ -98,9 +98,6 @@
     <extend-project name="LineageOS/android_hardware_qcom_wlan" path="hardware/qcom/wlan" revision="f58a8eaa0dda4e3a7958e1f96795d49aaae61e56" upstream="refs/heads/lineage-15.1" />
     <extend-project name="LineageOS/android_hardware_qcom_wlan" path="hardware/qcom/wlan-caf" revision="0a42dd74f1734140734af7712cbdcba5a4946a52" upstream="refs/heads/lineage-15.1-caf" />
     <extend-project name="LineageOS/android_hardware_ril" path="hardware/ril-caf" revision="538033506a9aad7f403c49220c3e36793c0b8785" upstream="refs/heads/lineage-15.1-caf" />
-    <extend-project name="LineageOS/android_hardware_ti_omap4" path="hardware/ti/omap4" revision="d31d876e0e46776d7e6ffba56b802e2be25c5805" upstream="refs/heads/lineage-15.1" />
-    <extend-project name="LineageOS/android_hardware_ti_wlan" path="hardware/ti/wlan" revision="f75d24a45f68dfeabda86d2e8416990d796f9a7e" upstream="refs/heads/lineage-15.1" />
-    <extend-project name="LineageOS/android_hardware_ti_wpan" path="hardware/ti/wpan" revision="bcf2967acf1a644a59cb113891ad618b1a4cad5f" upstream="refs/heads/lineage-15.1" />
     <extend-project name="LineageOS/android_packages_apps_OpenWeatherMapProvider" path="lineage-sdk/samples/weatherproviderservice/OpenWeatherMapProvider" revision="9d8b1ca485fb7b2a3349c4f27f37527e9d3a0a72" upstream="refs/heads/lineage-15.1" />
     <extend-project name="LineageOS/android_packages_apps_WundergroundWeatherProvider" path="lineage-sdk/samples/weatherproviderservice/WundergroundWeatherProvider" revision="c08e091cc6935934649aad2c772cc27ce34b84d3" upstream="refs/heads/lineage-15.1" />
     <extend-project name="LineageOS/android_packages_apps_YahooWeatherProvider" path="lineage-sdk/samples/weatherproviderservice/YahooWeatherProvider" revision="adf77d30cf0d294654bfbb70367fdfe34d93a875" upstream="refs/heads/lineage-15.1" />
@@ -121,7 +118,6 @@
     <extend-project name="LineageOS/android_packages_apps_Email" path="packages/apps/Email" revision="e8be79f294149a2c7f2e383be31cbb5c40d576e8" upstream="refs/heads/lineage-15.1" />
     <extend-project name="LineageOS/android_packages_apps_EmergencyInfo" path="packages/apps/EmergencyInfo" revision="6d4e4e4108721941f65c2d74d6aac1bd77dda665" upstream="refs/heads/lineage-15.1" />
     <extend-project name="LineageOS/android_packages_apps_ExactCalculator" path="packages/apps/ExactCalculator" revision="4e2e0f1e48b276ed13bc3653df1e738e73cc84c1" upstream="refs/heads/lineage-15.1" />
-    <extend-project name="LineageOS/android_packages_apps_Exchange" path="packages/apps/Exchange" revision="70efb4644b9b421bc92ddeb584a612a86c949c02" upstream="refs/heads/lineage-15.1" />
     <extend-project name="LineageOS/android_packages_apps_FMRadio" path="packages/apps/FMRadio" revision="08e04504cb6d1b02091846f2978d7471d994c47e" upstream="refs/heads/lineage-15.1" />
     <extend-project name="LineageOS/android_packages_apps_Gallery2" path="packages/apps/Gallery2" revision="0aa22ad8a6193587e27e58bacfc789fd04f94070" upstream="refs/heads/lineage-15.1" />
     <extend-project name="LineageOS/android_packages_apps_HTMLViewer" path="packages/apps/HTMLViewer" revision="d020549a4714a43ceab14f4de7b1faa358e00a51" upstream="refs/heads/lineage-15.1" />
