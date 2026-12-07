@@ -1,6 +1,6 @@
 #!/bin/bash
 # Runs inside an ubuntu:18.04 container (Oreo's toolchain expects an old host). /work is the big disk.
-set -uo pipefail
+set -o pipefail  # no -u: build/envsetup.sh uses unset variables
 TARGET="${TARGET:-lineage_zeroltespr-userdebug}"
 BUILD_MINUTES="${BUILD_MINUTES:-270}"
 export DEBIAN_FRONTEND=noninteractive LC_ALL=C USER=root
@@ -13,7 +13,7 @@ apt-get install -y -qq bc bison build-essential ccache curl flex g++-multilib gc
   imagemagick lib32ncurses5-dev lib32readline-dev lib32z1-dev liblz4-tool libncurses5 libncurses5-dev \
   libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool squashfs-tools xsltproc \
   zip zlib1g-dev openjdk-8-jdk python python3 unzip git-lfs >/dev/null || exit 1
-git lfs install --skip-repo  # chromium-webview prebuilts are stored in Git LFS
+git lfs install --system >/dev/null 2>&1 || true  # chromium-webview prebuilts are stored in Git LFS
 curl -sSL https://storage.googleapis.com/git-repo-downloads/repo -o /usr/local/bin/repo && chmod +x /usr/local/bin/repo
 git config --global user.name builder; git config --global user.email builder@localhost
 git config --global color.ui false
