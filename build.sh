@@ -16,6 +16,10 @@ apt-get install -y -qq -o dir::cache::archives=/work/apt-cache bc bison build-es
   libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool squashfs-tools xsltproc \
   zip zlib1g-dev openjdk-8-jdk python python3 unzip git-lfs >/dev/null || exit 1
 git lfs install --system >/dev/null 2>&1 || true  # chromium-webview prebuilts are stored in Git LFS
+# Jack (Oreo's Java compiler server) talks TLSv1, which newer OpenJDK 8 updates disable
+sed -i -e 's/TLSv1\.1, //g' -e 's/TLSv1, //g' /etc/java-8-openjdk/security/java.security
+grep -n -A1 '^jdk.tls.disabledAlgorithms' /etc/java-8-openjdk/security/java.security
+export JACK_SERVER_VM_ARGUMENTS="-Dfile.encoding=UTF-8 -XX:+TieredCompilation -Xmx6g"
 curl -sSL https://storage.googleapis.com/git-repo-downloads/repo -o /usr/local/bin/repo && chmod +x /usr/local/bin/repo
 git config --global user.name builder; git config --global user.email builder@localhost
 git config --global color.ui false
