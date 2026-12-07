@@ -1,0 +1,58 @@
+name: Build LineageOS 15.1 for zeroltespr
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: lunch target
+        default: lineage_zeroltespr-userdebug
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - name: Free disk space (merge root + /mnt into one big volume)
+        uses: easimon/maximize-build-space@v10
+        with:
+          root-reserve-mb: 12288
+          swap-size-mb: 8192
+          build-mount-path: /work
+          remove-dotnet: true
+          remove-android: true
+          remove-haskell: true
+          remove-codeql: true
+          remove-docker-images: true
+
+      - uses: actions/checkout@v4
+
+      - name: Restore ccache from previous runs
+        uses: actions/cache/restore@v4
+        with:
+          path: /work/ccache
+          key: ccache-zeroltespr-${{ github.run_id }}
+          restore-keys: ccache-zeroltespr-
+
+      - name: Sync and build (ubuntu 18.04 container)
+        run: |
+          sudo chown -R "$(id -u):$(id -g)" /work
+          df -h /work
+          docker run --rm -e TARGET='${{ inputs.target }}' -e BUILD_MINUTES=250 \
+            -v /work:/work -v "$PWD":/repo ubuntu:18.04 bash /repo/build.sh
+
+      - name: Save ccache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: /work/ccache
+          key: ccache-zeroltespr-${{ github.run_id }}
+
+      - name: Upload ROM
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zeroltespr-build
+          path: |
+            out/
+            build-tail.log
+          if-no-files-found: ignore

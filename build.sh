@@ -1,0 +1,42 @@
+#!/bin/bash
+# Runs inside an ubuntu:18.04 container (Oreo's toolchain expects an old host). /work is the big disk.
+set -uo pipefail
+TARGET="${TARGET:-lineage_zeroltespr-userdebug}"
+BUILD_MINUTES="${BUILD_MINUTES:-270}"
+export DEBIAN_FRONTEND=noninteractive LC_ALL=C USER=root
+log() { echo "::group::$*"; }
+end() { echo "::endgroup::"; }
+
+log "Install host packages"
+apt-get update -qq || { sed -i 's#http://\(archive\|security\).ubuntu.com#http://old-releases.ubuntu.com#g' /etc/apt/sources.list; apt-get update -qq; }
+apt-get install -y -qq bc bison build-essential ccache curl flex g++-multilib gcc-multilib git gnupg gperf \
+  imagemagick lib32ncurses5-dev lib32readline-dev lib32z1-dev liblz4-tool libncurses5 libncurses5-dev \
+  libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool squashfs-tools xsltproc \
+  zip zlib1g-dev openjdk-8-jdk python python3 unzip >/dev/null || exit 1
+curl -sSL https://storage.googleapis.com/git-repo-downloads/repo -o /usr/local/bin/repo && chmod +x /usr/local/bin/repo
+git config --global user.name builder; git config --global user.email builder@localhost
+git config --global color.ui false
+end
+
+mkdir -p /work/src && cd /work/src
+log "Sync LineageOS 15.1 + TeamNexus device repos"
+repo init -q -u https://github.com/LineageOS/android.git -b lineage-15.1 --depth=1 --no-clone-bundle || exit 1
+mkdir -p .repo/local_manifests && cp /repo/local_manifests/*.xml .repo/local_manifests/
+repo sync -c -j8 --no-tags --no-clone-bundle --optimized-fetch --force-sync -q || { echo "::error::repo sync failed"; exit 1; }
+df -h /work | tail -1
+end
+
+export USE_CCACHE=1 CCACHE_DIR=/work/ccache CCACHE_EXEC=/usr/bin/ccache
+ccache -M 9G >/dev/null; ccache -s | head -5
+log "Build $TARGET"
+source build/envsetup.sh
+lunch "$TARGET" || exit 1
+# shortcut: cap the build so the job can save ccache before GitHub's 6 h limit; re-run to continue.
+timeout "${BUILD_MINUTES}m" mka bacon -j"$(nproc)" 2>&1 | tail -n 400 > /work/build-tail.log
+rc=${PIPESTATUS[0]}
+end
+ccache -s | head -8
+cp /work/build-tail.log /repo/ 2>/dev/null
+if [ "$rc" = 124 ]; then echo "::warning::Time cap hit - ccache saved, run the workflow again to continue"; exit 0; fi
+if [ "$rc" != 0 ]; then grep -n -i -E "error|failed" /work/build-tail.log | tail -40; exit "$rc"; fi
+mkdir -p /repo/out && cp out/target/product/zeroltespr/lineage-*.zip* /repo/out/ && ls -la /repo/out
