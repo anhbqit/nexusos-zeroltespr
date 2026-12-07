@@ -40,6 +40,11 @@ repo forall -j8 -c '
   case "$REPO_PROJECT" in *chromium-webview*) exit 0;; esac
   git fetch -q --shallow-since=2017-10-01 "$REPO_REMOTE" "$REPO_RREV" 2>/dev/null || { echo "PIN-FETCH-FAIL $REPO_PATH"; exit 0; }
   c=$(git rev-list --first-parent -1 --before=2018-08-23 FETCH_HEAD)
+  # a mainline walk can still land in a merged upstream tree (e.g. openssh V_8_0_P1) with no Android build files
+  if [ -n "$c" ] && { git cat-file -e HEAD:Android.mk 2>/dev/null || git cat-file -e HEAD:Android.bp 2>/dev/null; } \
+     && ! { git cat-file -e "$c:Android.mk" 2>/dev/null || git cat-file -e "$c:Android.bp" 2>/dev/null; }; then
+    echo "PIN-SKIP-NOT-ANDROID $REPO_PATH"; exit 0
+  fi
   if [ -n "$c" ]; then git checkout -q "$c" && echo "pinned $REPO_PATH $(git log -1 --format=%cd --date=short)"; else echo "PIN-NONE $REPO_PATH"; fi
 ' | sort > /work/pins.log
 grep -c '^pinned' /work/pins.log; grep -v '^pinned' /work/pins.log
