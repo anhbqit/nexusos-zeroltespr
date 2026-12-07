@@ -12,7 +12,8 @@ apt-get update -qq || { sed -i 's#http://\(archive\|security\).ubuntu.com#http:/
 apt-get install -y -qq bc bison build-essential ccache curl flex g++-multilib gcc-multilib git gnupg gperf \
   imagemagick lib32ncurses5-dev lib32readline-dev lib32z1-dev liblz4-tool libncurses5 libncurses5-dev \
   libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool squashfs-tools xsltproc \
-  zip zlib1g-dev openjdk-8-jdk python python3 unzip >/dev/null || exit 1
+  zip zlib1g-dev openjdk-8-jdk python python3 unzip git-lfs >/dev/null || exit 1
+git lfs install --skip-repo  # chromium-webview prebuilts are stored in Git LFS
 curl -sSL https://storage.googleapis.com/git-repo-downloads/repo -o /usr/local/bin/repo && chmod +x /usr/local/bin/repo
 git config --global user.name builder; git config --global user.email builder@localhost
 git config --global color.ui false
@@ -20,7 +21,7 @@ end
 
 mkdir -p /work/src && cd /work/src
 log "Sync LineageOS 15.1 + TeamNexus device repos"
-repo init -q -u https://github.com/LineageOS/android.git -b lineage-15.1 --depth=1 --no-clone-bundle || exit 1
+repo init -q -u https://github.com/LineageOS/android.git -b lineage-15.1 --depth=1 --no-clone-bundle --git-lfs || exit 1
 mkdir -p .repo/local_manifests && cp /repo/local_manifests/*.xml .repo/local_manifests/
 repo sync -c -j8 --no-tags --no-clone-bundle --optimized-fetch --force-sync -q || { echo "::error::repo sync failed"; exit 1; }
 df -h /work | tail -1

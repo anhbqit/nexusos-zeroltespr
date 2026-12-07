@@ -2,6 +2,10 @@
 <!-- TeamNexus nx-8.1 device repos for zeroltespr (G925P), on top of LineageOS 15.1.
      Based on TeamNexus/local_manifests nx-8.1 devices/samsung/zero.xml; wireguard dropped (repo deleted upstream). -->
 <manifest>
+    <!-- x86 WebView prebuilts are useless on an arm64 phone and are big LFS repos -->
+    <remove-project name="LineageOS/android_external_chromium-webview_prebuilt_x86" />
+    <remove-project name="LineageOS/android_external_chromium-webview_prebuilt_x86_64" />
+
     <remote name="nexus" fetch="https://github.com" revision="nx-8.1" />
 
     <project path="device/samsung/zero-common" name="TeamNexus/android_device_samsung_zero-common" remote="nexus" />
