@@ -50,10 +50,15 @@ repo forall -j8 -c '
 grep -c '^pinned' /work/pins.log; grep -v '^pinned' /work/pins.log
 grep -E ' (system/bt|system/sepolicy|device/lineage/sepolicy) ' /work/pins.log
 df -h /work | tail -1
+# The 99 GB volume cannot hold sources + git objects + out/ (~50 GB). The build only needs the checked-out files,
+# so drop the git object stores (~20 GB). Re-runs re-sync from scratch anyway.
+rm -rf .repo/projects .repo/project-objects
+find . -path ./out -prune -o -name .git -prune -exec rm -rf {} + 2>/dev/null
+df -h /work | tail -1
 end
 
 export USE_CCACHE=1 CCACHE_DIR=/work/ccache CCACHE_EXEC=/usr/bin/ccache
-ccache -M 9G >/dev/null; ccache -s | head -5
+ccache -M 6G >/dev/null; ccache -s | head -5
 log "Build $TARGET"
 source build/envsetup.sh
 lunch "$TARGET" || exit 1
