@@ -30,6 +30,20 @@ log "Sync NexusOS 8.1 (TeamNexus/android nx-8.1) + zeroltespr repos"
 repo init -q -u https://github.com/TeamNexus/android.git -b nx-8.1 --depth=1 --no-clone-bundle --git-lfs -g default,-infra,-darwin,-mips || exit 1
 mkdir -p .repo/local_manifests && cp /repo/local_manifests/*.xml .repo/local_manifests/
 repo sync -c -j8 --no-tags --no-clone-bundle --optimized-fetch --force-sync -q || { echo "::error::repo sync failed"; exit 1; }
+end
+
+log "Pin LineageOS repos to 2018-08-22 (TeamNexus' last LineageOS merge)"
+# Later LineageOS 15.1 security merges break against TeamNexus' frozen forks.
+# --first-parent keeps the LineageOS mainline (GitHub's commit list also walks merged AOSP side branches).
+repo forall -j8 -c '
+  case "$REPO_PROJECT" in LineageOS/*) ;; *) exit 0;; esac
+  case "$REPO_PROJECT" in *chromium-webview*) exit 0;; esac
+  git fetch -q --shallow-since=2017-10-01 "$REPO_REMOTE" "$REPO_RREV" 2>/dev/null || { echo "PIN-FETCH-FAIL $REPO_PATH"; exit 0; }
+  c=$(git rev-list --first-parent -1 --before=2018-08-23 FETCH_HEAD)
+  if [ -n "$c" ]; then git checkout -q "$c" && echo "pinned $REPO_PATH $(git log -1 --format=%cd --date=short)"; else echo "PIN-NONE $REPO_PATH"; fi
+' | sort > /work/pins.log
+grep -c '^pinned' /work/pins.log; grep -v '^pinned' /work/pins.log
+grep -E ' (system/bt|system/sepolicy|device/lineage/sepolicy) ' /work/pins.log
 df -h /work | tail -1
 end
 
