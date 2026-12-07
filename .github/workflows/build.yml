@@ -36,6 +36,10 @@ jobs:
       - name: Sync and build (ubuntu 18.04 container)
         run: |
           sudo chown -R "$(id -u):$(id -g)" /work
+          # keep the container's files on the big volume; the runner root disk is small
+          sudo systemctl stop docker docker.socket
+          echo '{"data-root":"/work/docker"}' | sudo tee /etc/docker/daemon.json
+          sudo systemctl start docker
           df -h / /work
           docker run --rm -e TARGET='${{ inputs.target }}' -e BUILD_MINUTES=250 \
             -v /work:/work -v "$PWD":/repo ubuntu:18.04 bash /repo/build.sh
