@@ -33,7 +33,7 @@ log "Build $TARGET"
 source build/envsetup.sh
 lunch "$TARGET" || exit 1
 # shortcut: cap the build so the job can save ccache before GitHub's 6 h limit; re-run to continue.
-timeout "${BUILD_MINUTES}m" mka bacon -j"$(nproc)" 2>&1 | tail -n 400 > /work/build-tail.log
+timeout "${BUILD_MINUTES}m" make bacon -j"$(nproc)"  # mka is a shell function; timeout needs a real binary 2>&1 | tail -n 400 > /work/build-tail.log
 rc=${PIPESTATUS[0]}
 end
 ccache -s | head -8
