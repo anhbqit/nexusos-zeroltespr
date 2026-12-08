@@ -25,7 +25,7 @@ jobs:
         uses: easimon/maximize-build-space@v10
         with:
           root-reserve-mb: 20480  # room for the ccache tarball that actions/cache builds on /
-          swap-size-mb: 4096
+          swap-size-mb: 12288  # memory spikes near the end (art, Jack) got ninja OOM-killed
           build-mount-path: /work
           remove-dotnet: true
           remove-android: true
@@ -60,7 +60,7 @@ jobs:
           docker info --format 'docker root={{.DockerRootDir}} driver={{.Driver}}'
           df -h / /work
           # cap the container so an OOM kills a build process, not the runner agent ("lost communication")
-          docker run --rm --memory=13g --memory-swap=17g -e TARGET='${{ inputs.target }}' -e BUILD_MINUTES=275 \
+          docker run --rm --memory=13g --memory-swap=25g -e TARGET='${{ inputs.target }}' -e BUILD_MINUTES=275 \
             -v /work:/work -v "$PWD":/repo ubuntu:18.04 bash /repo/build.sh
 
       - name: Save ccache
