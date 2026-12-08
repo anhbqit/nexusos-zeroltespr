@@ -4,7 +4,7 @@ set -o pipefail  # no -u: build/envsetup.sh uses unset variables
 TARGET="${TARGET:-lineage_zeroltespr-userdebug}"
 BUILD_MINUTES="${BUILD_MINUTES:-270}"
 export DEBIAN_FRONTEND=noninteractive LC_ALL=C USER=root
-log() { echo "::group::$*"; }
+log() { echo "::group::[$(TZ=UTC-7 date +%H:%M)] $*"; }
 end() { echo "::endgroup::"; }
 
 log "Install host packages"
@@ -14,7 +14,7 @@ mkdir -p /work/apt-cache/partial
 apt-get install -y -qq -o dir::cache::archives=/work/apt-cache bc bison build-essential ccache curl flex g++-multilib gcc-multilib git gnupg gperf \
   imagemagick lib32ncurses5-dev lib32readline-dev lib32z1-dev liblz4-tool libncurses5 libncurses5-dev \
   libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool squashfs-tools xsltproc \
-  zip zlib1g-dev openjdk-8-jdk python python3 unzip git-lfs >/dev/null || exit 1
+  zip zlib1g-dev openjdk-8-jdk python python3 unzip git-lfs moreutils >/dev/null || exit 1
 git lfs install --system >/dev/null 2>&1 || true  # chromium-webview prebuilts are stored in Git LFS
 # Jack (Oreo's Java compiler server) talks TLSv1, which newer OpenJDK 8 updates disable
 sed -i -e 's/TLSv1\.1, //g' -e 's/TLSv1, //g' /etc/java-8-openjdk/security/java.security
@@ -77,7 +77,7 @@ lunch "$TARGET" || exit 1
 (
   while sleep 300; do
     avail=$(df --output=avail -BG /work | tail -1 | tr -dc 0-9)
-    echo "[disk] ${avail}G free, mem $(free -g | awk '/Mem/{print $3"/"$2"G"}') | $(tail -c 2000 /work/build.log 2>/dev/null | grep -a -E '^\[ *[0-9]+% ' | tail -1 | cut -c1-170)"
+    echo "[disk $(TZ=UTC-7 date +%H:%M)] ${avail}G free, mem $(free -g | awk '/Mem/{print $3"/"$2"G"}') | $(tail -c 2000 /work/build.log 2>/dev/null | grep -a -E '^[0-9:]+ \[ *[0-9]+% ' | tail -1 | cut -c1-180)"
     if [ "$avail" -lt 12 ]; then  # leaves room for one 5-min burst
       echo "::warning::Disk guard: ${avail}G free, stopping build"
       du -xh --max-depth=2 /work /tmp /root 2>/dev/null | sort -h | tail -25
@@ -88,8 +88,9 @@ lunch "$TARGET" || exit 1
 ) &
 guard=$!
 rm -f /work/disk-guard
-timeout "${BUILD_MINUTES}m" make bacon -j"$(nproc)" > /work/build.log 2>&1
-rc=$?
+# timestamp every build line in Vietnam time (POSIX TZ "UTC-7" = UTC+7, works without tzdata)
+timeout "${BUILD_MINUTES}m" make bacon -j"$(nproc)" 2>&1 | TZ=UTC-7 ts "%H:%M:%S" > /work/build.log
+rc=${PIPESTATUS[0]}
 kill "$guard" 2>/dev/null
 tail -n 400 /work/build.log > /work/build-tail.log
 end
