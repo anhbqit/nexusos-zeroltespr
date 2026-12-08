@@ -66,12 +66,30 @@ source build/envsetup.sh
 lunch "$TARGET" || exit 1
 # shortcut: cap the build so the job can save ccache before GitHub's 6 h limit; re-run to continue.
 # mka is a shell function; timeout needs a real binary, so call make directly
-( while sleep 600; do echo "[disk] $(df -h /work | tail -1)"; done ) &
-timeout "${BUILD_MINUTES}m" make bacon -j"$(nproc)" 2>&1 | tail -n 400 > /work/build-tail.log
-rc=${PIPESTATUS[0]}
+# Disk guard: log progress every 5 min; below 20 GB free, show the biggest dirs and stop the build cleanly
+# (a full disk kills the log and ccache save, so a run would leave nothing behind).
+(
+  while sleep 300; do
+    avail=$(df --output=avail -BG /work | tail -1 | tr -dc 0-9)
+    echo "[disk] ${avail}G free | $(tail -c 2000 /work/build.log 2>/dev/null | grep -a -E '^\[ *[0-9]+% ' | tail -1 | cut -c1-170)"
+    if [ "$avail" -lt 20 ]; then  # disk filled ~19 GB in 10 min last time
+      echo "::warning::Disk guard: ${avail}G free, stopping build"
+      du -xh --max-depth=2 /work /tmp /root 2>/dev/null | sort -h | tail -25
+      du -xh --max-depth=5 /work/src/out 2>/dev/null | sort -h | tail -40
+      touch /work/disk-guard; pkill -TERM -f soong_ui; pkill -TERM ninja; break
+    fi
+  done
+) &
+guard=$!
+rm -f /work/disk-guard
+timeout "${BUILD_MINUTES}m" make bacon -j"$(nproc)" > /work/build.log 2>&1
+rc=$?
+kill "$guard" 2>/dev/null
+tail -n 400 /work/build.log > /work/build-tail.log
 end
 ccache -s | head -8
 cp /work/build-tail.log /repo/ 2>/dev/null
+if [ -e /work/disk-guard ]; then echo "::error::Stopped by disk guard (see du output above)"; tail -5 /work/build-tail.log; exit 1; fi
 if [ "$rc" = 124 ]; then echo "::warning::Time cap hit - ccache saved, run the workflow again to continue"; exit 0; fi
 if [ "$rc" != 0 ]; then grep -n -i -E "error|failed" /work/build-tail.log | tail -40; tail -5 /work/build-tail.log; df -h /work; exit "$rc"; fi
 mkdir -p /repo/out && cp out/target/product/zeroltespr/*.zip* /repo/out/ && ls -la /repo/out
