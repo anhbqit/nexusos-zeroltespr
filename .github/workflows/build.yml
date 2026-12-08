@@ -35,6 +35,13 @@ jobs:
 
       - uses: actions/checkout@v4
 
+      - name: Move runner temp onto the big volume
+        # actions/cache stages its tarball in RUNNER_TEMP (on /), which maximize-build-space leaves nearly full (ENOSPC)
+        run: |
+          sudo mkdir -p /work/runner-temp && sudo chown "$(id -u):$(id -g)" /work/runner-temp
+          cp -a "$RUNNER_TEMP"/. /work/runner-temp/ && rm -rf "$RUNNER_TEMP" && ln -s /work/runner-temp "$RUNNER_TEMP"
+          ls -ld "$RUNNER_TEMP"; df -h / /work
+
       - name: Restore ccache from previous runs
         uses: actions/cache/restore@v4
         with:
