@@ -73,7 +73,7 @@ lunch "$TARGET" || exit 1
 (
   while sleep 300; do
     avail=$(df --output=avail -BG /work | tail -1 | tr -dc 0-9)
-    echo "[disk] ${avail}G free | $(tail -c 2000 /work/build.log 2>/dev/null | grep -a -E '^\[ *[0-9]+% ' | tail -1 | cut -c1-170)"
+    echo "[disk] ${avail}G free, mem $(free -g | awk '/Mem/{print $3"/"$2"G"}') | $(tail -c 2000 /work/build.log 2>/dev/null | grep -a -E '^\[ *[0-9]+% ' | tail -1 | cut -c1-170)"
     if [ "$avail" -lt 12 ]; then  # leaves room for one 5-min burst
       echo "::warning::Disk guard: ${avail}G free, stopping build"
       du -xh --max-depth=2 /work /tmp /root 2>/dev/null | sort -h | tail -25
