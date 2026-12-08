@@ -49,6 +49,12 @@ jobs:
           key: ccache-zeroltespr-${{ github.run_id }}
           restore-keys: ccache-zeroltespr-
 
+      - name: Live terminal (tmate, only anhbqit's GitHub SSH keys can join)
+        uses: mxschmitt/action-tmate@v3
+        with:
+          detached: true
+          limit-access-to-actor: true
+
       - name: Sync and build (ubuntu 18.04 container)
         run: |
           sudo chown -R "$(id -u):$(id -g)" /work
@@ -60,7 +66,7 @@ jobs:
           docker info --format 'docker root={{.DockerRootDir}} driver={{.Driver}}'
           df -h / /work
           # cap the container so an OOM kills a build process, not the runner agent ("lost communication")
-          docker run --rm --memory=13g --memory-swap=25g -e TARGET='${{ inputs.target }}' -e BUILD_MINUTES=275 \
+          docker run --rm --name build --memory=13g --memory-swap=25g -e TARGET='${{ inputs.target }}' -e BUILD_MINUTES=275 \
             -v /work:/work -v "$PWD":/repo ubuntu:18.04 bash /repo/build.sh
 
       - name: Save ccache
