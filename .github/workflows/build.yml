@@ -51,6 +51,8 @@ jobs:
 
       - name: Live terminal (tmate, only anhbqit's GitHub SSH keys can join)
         uses: mxschmitt/action-tmate@v3
+        timeout-minutes: 3  # #24 hung here; never let the terminal block the build
+        continue-on-error: true
         with:
           detached: true
           limit-access-to-actor: true
