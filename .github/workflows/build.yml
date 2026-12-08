@@ -70,7 +70,11 @@ jobs:
           df -h / /work
           # cap the container so an OOM kills a build process, not the runner agent ("lost communication")
           docker run --rm --name build --memory=13g --memory-swap=25g -e TARGET='${{ inputs.target }}' -e BUILD_MINUTES=275 \
-            -v /work:/work -v "$PWD":/repo ubuntu:18.04 bash /repo/build.sh
+            -v /work:/work -v "$PWD":/repo ubuntu:18.04 bash /repo/build.sh || rc=$?
+          # #21/#25: ninja got SIGKILL near the end; show whether the kernel OOM killer did it
+          sudo dmesg -T | grep -i -E 'out of memory|oom-kill|killed process' | tail -10 || true
+          free -g; swapon --show
+          exit ${rc:-0}
 
       - name: Save ccache
         if: always()

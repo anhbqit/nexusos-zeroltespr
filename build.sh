@@ -82,9 +82,10 @@ lunch "$TARGET" || exit 1
 # Disk guard: log progress every 5 min; below 12 GB free, show the biggest dirs and stop the build cleanly
 # (a full disk kills the log and ccache save, so a run would leave nothing behind).
 (
-  while sleep 300; do
+  while sleep 60; do  # 1 min: #21/#25 died within one 5-min gap
     avail=$(df --output=avail -BG /work | tail -1 | tr -dc 0-9)
-    echo "[disk $(TZ=UTC-7 date +%H:%M)] ${avail}G free, mem $(free -g | awk '/Mem/{print $3"/"$2"G"}') | $(tail -c 2000 /work/build.log 2>/dev/null | grep -a -E '^[0-9:]+ \[ *[0-9]+% ' | tail -1 | cut -c1-180)"
+    echo "[disk $(TZ=UTC-7 date +%H:%M)] ${avail}G free, mem $(free -g | awk '/Mem/{m=$3"/"$2"G"} /Swap/{w=$3"/"$2"G"} END{print m" swap "w}') | $(tail -c 2000 /work/build.log 2>/dev/null | grep -a -E '^[0-9:]+ \[ *[0-9]+% ' | tail -1 | cut -c1-180)"
+    [ "$(free -g | awk '/Mem/{print $3}')" -ge 10 ] && ps -eo rss=,args= --sort=-rss | head -4 | cut -c1-160
     if [ "$avail" -lt 12 ]; then  # leaves room for one 5-min burst
       echo "::warning::Disk guard: ${avail}G free, stopping build"
       du -xh --max-depth=2 /work /tmp /root 2>/dev/null | sort -h | tail -25
