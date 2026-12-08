@@ -54,6 +54,8 @@ df -h /work | tail -1
 # so drop the git object stores (~20 GB). Re-runs re-sync from scratch anyway.
 rm -rf .repo/projects .repo/project-objects
 find . -path ./out -prune -o -name .git -prune -exec rm -rf {} + 2>/dev/null
+# emulator-only prebuilts, never used for a device build
+rm -rf prebuilts/android-emulator prebuilts/qemu-kernel prebuilts/clang/host/darwin-x86 prebuilts/gcc/darwin-x86
 df -h /work | tail -1
 end
 
@@ -64,11 +66,12 @@ source build/envsetup.sh
 lunch "$TARGET" || exit 1
 # shortcut: cap the build so the job can save ccache before GitHub's 6 h limit; re-run to continue.
 # mka is a shell function; timeout needs a real binary, so call make directly
+( while sleep 600; do echo "[disk] $(df -h /work | tail -1)"; done ) &
 timeout "${BUILD_MINUTES}m" make bacon -j"$(nproc)" 2>&1 | tail -n 400 > /work/build-tail.log
 rc=${PIPESTATUS[0]}
 end
 ccache -s | head -8
 cp /work/build-tail.log /repo/ 2>/dev/null
 if [ "$rc" = 124 ]; then echo "::warning::Time cap hit - ccache saved, run the workflow again to continue"; exit 0; fi
-if [ "$rc" != 0 ]; then grep -n -i -E "error|failed" /work/build-tail.log | tail -40; exit "$rc"; fi
+if [ "$rc" != 0 ]; then grep -n -i -E "error|failed" /work/build-tail.log | tail -40; tail -5 /work/build-tail.log; df -h /work; exit "$rc"; fi
 mkdir -p /repo/out && cp out/target/product/zeroltespr/*.zip* /repo/out/ && ls -la /repo/out

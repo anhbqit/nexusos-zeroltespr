@@ -12,6 +12,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 355
     steps:
+      - name: Delete unused preinstalled toolchains (more room for the build volume)
+        run: |
+          df -h / | tail -1
+          sudo rm -rf /opt/hostedtoolcache /usr/share/swift /usr/local/share/boost /opt/microsoft /opt/google \
+            /usr/local/share/powershell /usr/local/lib/node_modules /opt/az /usr/share/miniconda /usr/local/julia* \
+            /usr/local/share/chromium /opt/pipx /usr/lib/google-cloud-sdk /usr/share/az_* /opt/mssql-tools \
+            /usr/local/aws-cli /usr/local/aws-sam-cli /usr/lib/jvm /usr/local/share/vcpkg /etc/skel/.rustup /home/runner/.rustup /home/runner/.cargo || true
+          df -h / | tail -1
+
       - name: Free disk space (merge root + /mnt into one big volume)
         uses: easimon/maximize-build-space@v10
         with:
