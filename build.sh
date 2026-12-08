@@ -64,6 +64,8 @@ end
 export USE_CCACHE=1 CCACHE_DIR=/work/ccache CCACHE_EXEC=/usr/bin/ccache
 # compilers are re-downloaded every run (new mtime), so the default mtime check made every lookup a miss
 export CCACHE_COMPILERCHECK=content
+# compressed cache: less /work disk, and the saved tarball stays under the 10 GB GitHub cache limit
+export CCACHE_COMPRESS=1
 # host-side debug ART (libartd/dex2oatd for linux x86/x86_64) is only for ART developers and eats many GB of debug info
 export ART_BUILD_HOST_DEBUG=false
 ccache -M 12G >/dev/null; ccache -s | head -5
