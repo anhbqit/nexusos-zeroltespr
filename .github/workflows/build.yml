@@ -59,7 +59,7 @@ jobs:
           sudo systemctl start docker
           docker info --format 'docker root={{.DockerRootDir}} driver={{.Driver}}'
           df -h / /work
-          docker run --rm -e TARGET='${{ inputs.target }}' -e BUILD_MINUTES=250 \
+          docker run --rm -e TARGET='${{ inputs.target }}' -e BUILD_MINUTES=275 \
             -v /work:/work -v "$PWD":/repo ubuntu:18.04 bash /repo/build.sh
 
       - name: Save ccache
