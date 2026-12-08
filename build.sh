@@ -20,6 +20,11 @@ git lfs install --system >/dev/null 2>&1 || true  # chromium-webview prebuilts a
 sed -i -e 's/TLSv1\.1, //g' -e 's/TLSv1, //g' /etc/java-8-openjdk/security/java.security
 grep -n -A1 '^jdk.tls.disabledAlgorithms' /etc/java-8-openjdk/security/java.security
 export JACK_SERVER_VM_ARGUMENTS="-Dfile.encoding=UTF-8 -XX:+TieredCompilation -Xmx6g"
+# Run #23 died with "No Jack server running" at 82% (the server process vanished mid-build).
+# Without the server every Jack call is its own JVM: slower, but nothing long-lived can die.
+export JACK_SERVER=false JACK_REPOSITORY=/work/src/prebuilts/sdk/tools/jacks \
+  JACK_MAIN_COMMAND="java -Djava.io.tmpdir=/tmp -Dfile.encoding=UTF-8 -XX:+TieredCompilation -Xmx4g"
+touch "$HOME/.jack-settings"  # the jack client aborts if this file is missing, even without a server
 curl -sSL https://storage.googleapis.com/git-repo-downloads/repo -o /usr/local/bin/repo && chmod +x /usr/local/bin/repo
 git config --global user.name builder; git config --global user.email builder@localhost
 git config --global color.ui false
