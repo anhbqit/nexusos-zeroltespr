@@ -49,6 +49,15 @@ jobs:
           key: ccache-zeroltespr-${{ github.run_id }}
           restore-keys: ccache-zeroltespr-
 
+      - name: Live terminal (upterm, only anhbqit's GitHub SSH keys can join)
+        uses: owenthereal/action-upterm@v2
+        timeout-minutes: 3  # never let the terminal block the build
+        continue-on-error: true
+        with:
+          detached: true
+          limit-access-to-actor: true
+          wait-timeout-minutes: 1  # end-of-job wait if nobody joined
+
       - name: Sync and build (ubuntu 18.04 container)
         run: |
           sudo chown -R "$(id -u):$(id -g)" /work

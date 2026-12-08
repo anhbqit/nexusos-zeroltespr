@@ -1,0 +1,14 @@
+name: upterm test (temporary)
+on: workflow_dispatch
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: owenthereal/action-upterm@v2
+        timeout-minutes: 3
+        with:
+          detached: true
+          limit-access-to-actor: true
+          wait-timeout-minutes: 1
+      - run: sleep 30
