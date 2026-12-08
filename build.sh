@@ -60,19 +60,21 @@ df -h /work | tail -1
 end
 
 export USE_CCACHE=1 CCACHE_DIR=/work/ccache CCACHE_EXEC=/usr/bin/ccache
+# host-side debug ART (libartd/dex2oatd for linux x86/x86_64) is only for ART developers and eats many GB of debug info
+export ART_BUILD_HOST_DEBUG=false
 ccache -M 6G >/dev/null; ccache -s | head -5
 log "Build $TARGET"
 source build/envsetup.sh
 lunch "$TARGET" || exit 1
 # shortcut: cap the build so the job can save ccache before GitHub's 6 h limit; re-run to continue.
 # mka is a shell function; timeout needs a real binary, so call make directly
-# Disk guard: log progress every 5 min; below 20 GB free, show the biggest dirs and stop the build cleanly
+# Disk guard: log progress every 5 min; below 12 GB free, show the biggest dirs and stop the build cleanly
 # (a full disk kills the log and ccache save, so a run would leave nothing behind).
 (
   while sleep 300; do
     avail=$(df --output=avail -BG /work | tail -1 | tr -dc 0-9)
     echo "[disk] ${avail}G free | $(tail -c 2000 /work/build.log 2>/dev/null | grep -a -E '^\[ *[0-9]+% ' | tail -1 | cut -c1-170)"
-    if [ "$avail" -lt 20 ]; then  # disk filled ~19 GB in 10 min last time
+    if [ "$avail" -lt 12 ]; then  # leaves room for one 5-min burst
       echo "::warning::Disk guard: ${avail}G free, stopping build"
       du -xh --max-depth=2 /work /tmp /root 2>/dev/null | sort -h | tail -25
       du -xh --max-depth=5 /work/src/out 2>/dev/null | sort -h | tail -40
