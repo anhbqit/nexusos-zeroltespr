@@ -56,6 +56,8 @@ rm -rf .repo/projects .repo/project-objects
 find . -path ./out -prune -o -name .git -prune -exec rm -rf {} + 2>/dev/null
 # emulator-only prebuilts, never used for a device build
 rm -rf prebuilts/android-emulator prebuilts/qemu-kernel prebuilts/clang/host/darwin-x86 prebuilts/gcc/darwin-x86
+# V8 debug info makes libpac.so.debug so big that objcopy gets OOM-killed and the disk fills ~20 GB in minutes
+echo 'LOCAL_CFLAGS += -g0  # appended by build.sh' >> external/v8/Android.v8common.mk
 df -h /work | tail -1
 end
 
