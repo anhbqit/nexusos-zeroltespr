@@ -25,7 +25,7 @@ jobs:
         uses: easimon/maximize-build-space@v10
         with:
           root-reserve-mb: 20480  # room for the ccache tarball that actions/cache builds on /
-          swap-size-mb: 12288  # memory spikes near the end (art, Jack) got ninja OOM-killed
+          swap-size-mb: 4096  # swap is carved out of /work and was never used (0/11G in #26)
           build-mount-path: /work
           remove-dotnet: true
           remove-android: true
@@ -68,8 +68,9 @@ jobs:
           sudo systemctl start docker
           docker info --format 'docker root={{.DockerRootDir}} driver={{.Driver}}'
           df -h / /work
-          # cap the container so an OOM kills a build process, not the runner agent ("lost communication")
-          docker run --rm --name build --memory=13g --memory-swap=25g -e TARGET='${{ inputs.target }}' -e BUILD_MINUTES=275 \
+          # no --memory cap: in #26 dmesg showed the cgroup OOM-killing ninja (anon 0.4 GB) because the
+          # end-of-build write burst filled the capped cgroup with dirty page cache
+          docker run --rm --name build -e TARGET='${{ inputs.target }}' -e BUILD_MINUTES=275 \
             -v /work:/work -v "$PWD":/repo ubuntu:18.04 bash /repo/build.sh || rc=$?
           # #21/#25: ninja got SIGKILL near the end; show whether the kernel OOM killer did it
           sudo dmesg -T | grep -i -E 'out of memory|oom-kill|killed process' | tail -10 || true
