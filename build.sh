@@ -62,9 +62,11 @@ df -h /work | tail -1
 end
 
 export USE_CCACHE=1 CCACHE_DIR=/work/ccache CCACHE_EXEC=/usr/bin/ccache
+# compilers are re-downloaded every run (new mtime), so the default mtime check made every lookup a miss
+export CCACHE_COMPILERCHECK=content
 # host-side debug ART (libartd/dex2oatd for linux x86/x86_64) is only for ART developers and eats many GB of debug info
 export ART_BUILD_HOST_DEBUG=false
-ccache -M 6G >/dev/null; ccache -s | head -5
+ccache -M 12G >/dev/null; ccache -s | head -5
 log "Build $TARGET"
 source build/envsetup.sh
 lunch "$TARGET" || exit 1
