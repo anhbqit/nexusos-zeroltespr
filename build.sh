@@ -306,4 +306,28 @@ cp /work/build-tail.log /repo/ 2>/dev/null
 if [ -e /work/disk-guard ]; then echo "::error::Stopped by disk guard (see du output above)"; tail -5 /work/build-tail.log; exit 1; fi
 if [ "$rc" = 124 ]; then echo "::warning::Time cap hit - ccache saved, run the workflow again to continue"; exit 0; fi
 if [ "$rc" != 0 ]; then grep -n -B 2 -A 25 "FAILED:" /work/build.log | tail -n 100; grep -n -i -E "error|failed" /work/build-tail.log | tail -40; tail -5 /work/build-tail.log; df -h /work; exit "$rc"; fi
+
+# TeamNexus builds libexynosscaler.so from an old libscaler.cpp that lacks exynos_sc_set_csc_property,
+# which zero-common's libcsc.so blob needs -> camera HAL dlopen fails -> every camera app crashes.
+# Swap the proven-working blob (extracted from BiggdaddyQC7EdgeRomV1.1.zip, md5 97275fb162383f0e92fbc9954fa7de32
+# for lib/) into the staged system tree and re-package. Staging-file overwrite + otapackage re-run keeps the
+# normal module install path untouched; make sees the newer mtime and does not re-copy the stub.
+# shortcut: Nougat blob instead of Samsung's Oreo drop (not publicly available); upgrade = re-extract via
+# device/samsung/zeroltespr/extract-files.sh on a stock device.
+log "Swap camera scaler blob + re-package"
+ST=out/target/product/zeroltespr/system
+if [ -f "$ST/lib/libexynosscaler.so" ]; then
+  cp /repo/camera-blobs/lib/libexynosscaler.so "$ST/lib/libexynosscaler.so"
+  if [ -f "$ST/lib64/libexynosscaler.so" ]; then
+    cp /repo/camera-blobs/lib64/libexynosscaler.so "$ST/lib64/libexynosscaler.so"
+  fi
+  ls -la "$ST/lib/libexynosscaler.so" "$ST/lib64/libexynosscaler.so" 2>/dev/null
+  timeout "${BUILD_MINUTES}m" make otapackage -j"$(nproc)" 2>&1 | TZ=UTC-7 ts "%H:%M:%S" > /work/repackage.log
+  rc2=${PIPESTATUS[0]}
+  tail -n 30 /work/repackage.log
+  if [ "$rc2" != 0 ]; then echo "::error::otapackage re-run failed (rc=$rc2)"; exit "$rc2"; fi
+else
+  echo "::warning:: $ST/lib/libexynosscaler.so not found - camera blob swap skipped"
+fi
+
 mkdir -p /repo/out && cp out/target/product/zeroltespr/*.zip* /repo/out/ && ls -la /repo/out
