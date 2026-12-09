@@ -255,7 +255,7 @@ export CCACHE_COMPILERCHECK=content
 export CCACHE_COMPRESS=1
 # host-side debug ART (libartd/dex2oatd for linux x86/x86_64) is only for ART developers and eats many GB of debug info
 export ART_BUILD_HOST_DEBUG=false
-ccache -M 12G >/dev/null; ccache -s | head -5
+ccache -M 7G >/dev/null; ccache -c >/dev/null; ccache -s | head -5
 log "Build $TARGET"
 source build/envsetup.sh
 lunch "$TARGET" || exit 1
@@ -268,7 +268,7 @@ lunch "$TARGET" || exit 1
     avail=$(df --output=avail -BG /work | tail -1 | tr -dc 0-9)
     echo "[disk $(TZ=UTC-7 date +%H:%M)] ${avail}G free, mem $(free -g | awk '/Mem/{m=$3"/"$2"G"} /Swap/{w=$3"/"$2"G"} END{print m" swap "w}') | $(tail -c 2000 /work/build.log 2>/dev/null | grep -a -E '^[0-9:]+ \[ *[0-9]+% ' | tail -1 | cut -c1-180)"
     [ "$(free -g | awk '/Mem/{print $3}')" -ge 10 ] && ps -eo rss=,args= --sort=-rss | head -4 | cut -c1-160
-    if [ "$avail" -lt 12 ]; then  # leaves room for one 5-min burst
+    if [ "$avail" -lt 3 ]; then  # leaves room for final OTA zip packaging
       echo "::warning::Disk guard: ${avail}G free, stopping build"
       du -xh --max-depth=2 /work /tmp /root 2>/dev/null | sort -h | tail -25
       du -xh --max-depth=5 /work/src/out 2>/dev/null | sort -h | tail -40
