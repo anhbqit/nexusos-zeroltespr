@@ -79,9 +79,15 @@ def patch(path, replacements):
     p.write_text(text)
     print(f"patched {path}")
 
-# 1. Enable dexpreopt and set SurfaceFlinger VSync phase offsets
+# 1. Enable dexpreopt (boot image + system_server, release dex2oat) and set SurfaceFlinger VSync phase offsets
 patch("device/samsung/zero-common/BoardConfigCommon.mk", [
-    ("WITH_DEXPREOPT := false", "WITH_DEXPREOPT := true"),
+    (
+        "WITH_DEXPREOPT_BOOT_IMG_AND_SYSTEM_SERVER_ONLY := false\n"
+        "WITH_DEXPREOPT := false",
+        "WITH_DEXPREOPT_BOOT_IMG_AND_SYSTEM_SERVER_ONLY := true\n"
+        "WITH_DEXPREOPT := true\n"
+        "USE_DEX2OAT_DEBUG := false",
+    ),
     (
         "NUM_FRAMEBUFFER_SURFACE_BUFFERS := 3",
         "NUM_FRAMEBUFFER_SURFACE_BUFFERS := 3\n"
@@ -289,5 +295,5 @@ ccache -s | head -8
 cp /work/build-tail.log /repo/ 2>/dev/null
 if [ -e /work/disk-guard ]; then echo "::error::Stopped by disk guard (see du output above)"; tail -5 /work/build-tail.log; exit 1; fi
 if [ "$rc" = 124 ]; then echo "::warning::Time cap hit - ccache saved, run the workflow again to continue"; exit 0; fi
-if [ "$rc" != 0 ]; then grep -n -i -E "error|failed" /work/build-tail.log | tail -40; tail -5 /work/build-tail.log; df -h /work; exit "$rc"; fi
+if [ "$rc" != 0 ]; then grep -n -B 2 -A 25 "FAILED:" /work/build.log | tail -n 100; grep -n -i -E "error|failed" /work/build-tail.log | tail -40; tail -5 /work/build-tail.log; df -h /work; exit "$rc"; fi
 mkdir -p /repo/out && cp out/target/product/zeroltespr/*.zip* /repo/out/ && ls -la /repo/out
