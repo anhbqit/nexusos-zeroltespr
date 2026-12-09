@@ -86,7 +86,7 @@ lunch "$TARGET" || exit 1
     avail=$(df --output=avail -BG /work | tail -1 | tr -dc 0-9)
     echo "[disk $(TZ=UTC-7 date +%H:%M)] ${avail}G free, mem $(free -g | awk '/Mem/{m=$3"/"$2"G"} /Swap/{w=$3"/"$2"G"} END{print m" swap "w}') | $(tail -c 2000 /work/build.log 2>/dev/null | grep -a -E '^[0-9:]+ \[ *[0-9]+% ' | tail -1 | cut -c1-180)"
     [ "$(free -g | awk '/Mem/{print $3}')" -ge 10 ] && ps -eo rss=,args= --sort=-rss | head -4 | cut -c1-160
-    if [ "$avail" -lt 12 ]; then  # leaves room for one 5-min burst
+    if [ "$avail" -lt 6 ]; then  # #30: guard at 12 GB fired at 99% with 8 GB left; final packaging needs ~3-4 GB
       echo "::warning::Disk guard: ${avail}G free, stopping build"
       du -xh --max-depth=2 /work /tmp /root 2>/dev/null | sort -h | tail -25
       du -xh --max-depth=5 /work/src/out 2>/dev/null | sort -h | tail -40
