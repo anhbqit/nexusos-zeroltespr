@@ -79,15 +79,8 @@ def patch(path, replacements):
     p.write_text(text)
     print(f"patched {path}")
 
-# 1. Enable dexpreopt (boot image + system_server, release dex2oat) and set SurfaceFlinger VSync phase offsets
+# 1. Set SurfaceFlinger VSync phase offsets (keep WITH_DEXPREOPT=false: Oreo host dex2oat SIGABRTs on modern runner kernels)
 patch("device/samsung/zero-common/BoardConfigCommon.mk", [
-    (
-        "WITH_DEXPREOPT_BOOT_IMG_AND_SYSTEM_SERVER_ONLY := false\n"
-        "WITH_DEXPREOPT := false",
-        "WITH_DEXPREOPT_BOOT_IMG_AND_SYSTEM_SERVER_ONLY := true\n"
-        "WITH_DEXPREOPT := true\n"
-        "USE_DEX2OAT_DEBUG := false",
-    ),
     (
         "NUM_FRAMEBUFFER_SURFACE_BUFFERS := 3",
         "NUM_FRAMEBUFFER_SURFACE_BUFFERS := 3\n"
