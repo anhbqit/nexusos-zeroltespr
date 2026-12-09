@@ -248,6 +248,23 @@ patch("device/samsung/zero-common/hardware/power/profiles.xml", [
 PY
 end
 
+log "Default window/transition animation scales to 0.5x (snappier, less visible jank)"
+python3 - <<'PY' || exit 1
+from pathlib import Path
+# 8.1 DatabaseHelper.loadDefaultAnimationSettings() reads these on a fresh data wipe; stock = 100%.
+# shortcut: animator_duration_scale untouched (8.1 has no XML default for it; needs a Java patch)
+p = Path("device/samsung/zero-common/overlay/frameworks/base/packages/SettingsProvider/res/values/defaults.xml")
+t = p.read_text()
+assert "</resources>" in t and "def_window_animation_scale" not in t
+t = t.replace("</resources>",
+    '    <fraction name="def_window_animation_scale">50%</fraction>\n'
+    '    <fraction name="def_window_transition_scale">50%</fraction>\n'
+    "</resources>", 1)
+p.write_text(t)
+print("patched", p)
+PY
+end
+
 export USE_CCACHE=1 CCACHE_DIR=/work/ccache CCACHE_EXEC=/usr/bin/ccache
 # compilers are re-downloaded every run (new mtime), so the default mtime check made every lookup a miss
 export CCACHE_COMPILERCHECK=content
