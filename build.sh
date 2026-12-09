@@ -66,6 +66,189 @@ echo 'LOCAL_CFLAGS += -g0  # appended by build.sh' >> external/v8/Android.v8comm
 df -h /work | tail -1
 end
 
+log "Patch zero-common for FPS stability and battery life"
+python3 - <<'PY' || exit 1
+from pathlib import Path
+
+def patch(path, replacements):
+    p = Path(path)
+    text = p.read_text()
+    for old, new in replacements:
+        assert old in text, f"Missing expected pattern in {path}: {old!r}"
+        text = text.replace(old, new, 1)
+    p.write_text(text)
+    print(f"patched {path}")
+
+# 1. Enable dexpreopt and set SurfaceFlinger VSync phase offsets
+patch("device/samsung/zero-common/BoardConfigCommon.mk", [
+    ("WITH_DEXPREOPT := false", "WITH_DEXPREOPT := true"),
+    (
+        "NUM_FRAMEBUFFER_SURFACE_BUFFERS := 3",
+        "NUM_FRAMEBUFFER_SURFACE_BUFFERS := 3\n"
+        "VSYNC_EVENT_PHASE_OFFSET_NS := 2000000\n"
+        "SF_VSYNC_EVENT_PHASE_OFFSET_NS := 6000000",
+    ),
+])
+
+# 2. Disable 24/7 logcatd disk logging and use speed-profile dex2oat
+patch("device/samsung/zero-common/zero-common.prop", [
+    ("dalvik.vm.dex2oat-filter=speed", "dalvik.vm.dex2oat-filter=speed-profile"),
+    ("logd.logpersistd=logcatd", "#logd.logpersistd=logcatd"),
+    ("logd.logpersistd.enable=true", "logd.logpersistd.enable=false"),
+])
+
+# 3. Restrict background cpusets to LITTLE (A53) cores to prevent battery drain & thermal throttling
+patch("device/samsung/zero-common/ramdisk/init.power.rc", [
+    (
+        '    write /dev/cpuset/foreground/cpus          "0-7"\n'
+        '    write /dev/cpuset/foreground/boost/cpus    "0-7"\n'
+        '    write /dev/cpuset/background/cpus          "0-7"\n'
+        '    write /dev/cpuset/system-background/cpus   "0-7"\n'
+        '    write /dev/cpuset/top-app/cpus             "0-7"',
+        '    write /dev/cpuset/foreground/cpus          "0-7"\n'
+        '    write /dev/cpuset/foreground/boost/cpus    "4-7"\n'
+        '    write /dev/cpuset/background/cpus          "0-1"\n'
+        '    write /dev/cpuset/system-background/cpus   "0-3"\n'
+        '    write /dev/cpuset/top-app/cpus             "0-7"',
+    ),
+])
+
+# 4. Disable kgdb / fiq_debugger on boot (interferes with deep sleep)
+patch("device/samsung/zero-common/ramdisk/init.samsungexynos7420.rc", [
+    (
+        "    write /sys/module/kgdboc/parameters/kgdboc ttyFIQ1\n"
+        "    write /sys/module/fiq_debugger/parameters/kgdb_enable 1",
+        "    # disabled for battery life (deep sleep)\n"
+        "    #write /sys/module/kgdboc/parameters/kgdboc ttyFIQ1\n"
+        "    #write /sys/module/fiq_debugger/parameters/kgdb_enable 1",
+    ),
+])
+
+# 5. Tune Power HAL profiles: enable screen_off cpusets & power-efficient workqueues,
+#    restore screen-on cpusets, and use tuned interactive governor on balanced profile
+patch("device/samsung/zero-common/hardware/power/profiles.xml", [
+    (
+        "\t\t<cpusets>\n\t\t\t<enabled>false</enabled>",
+        "\t\t<cpusets>\n\t\t\t<enabled>true</enabled>",
+    ),
+    (
+        "\t\t<kernel>\n\t\t\t<enabled>false</enabled>\n\t\t\t<pewq>true</pewq>",
+        "\t\t<kernel>\n\t\t\t<enabled>true</enabled>\n\t\t\t<pewq>true</pewq>",
+    ),
+    (
+        '\t<power_save extends="screen_off">\n\t\t<enabled>true</enabled>',
+        '\t<power_save extends="screen_off">\n\t\t<enabled>true</enabled>\n'
+        '\t\t<cpusets>\n'
+        '\t\t\t<enabled>true</enabled>\n'
+        '\t\t\t<default>0-7</default>\n'
+        '\t\t\t<foreground>0-7</foreground>\n'
+        '\t\t\t<foreground_boost>4-7</foreground_boost>\n'
+        '\t\t\t<background>0-1</background>\n'
+        '\t\t\t<system_background>0-3</system_background>\n'
+        '\t\t\t<top_app>0-7</top_app>\n'
+        '\t\t</cpusets>',
+    ),
+    (
+        '\t<balanced extends="bias_power_save">\n'
+        '\t\t<enabled>true</enabled>\n'
+        '\t\t<cpu>\n'
+        '\t\t\t<enabled>true</enabled>\n'
+        '\t\t\t<apollo>\n'
+        '\t\t\t\t<freq_boost>1500000</freq_boost>\n'
+        '\t\t\t</apollo>\n'
+        '\t\t\t<atlas>\n'
+        '\t\t\t\t<freq_boost>0</freq_boost>\n'
+        '\t\t\t</atlas>\n'
+        '\t\t</cpu>\n'
+        '\t\t<hmp>\n'
+        '\t\t\t<semiboost>true</semiboost>\n'
+        '\t\t</hmp>\n'
+        '\t\t<gpu>\n'
+        '\t\t\t<highspeed>\n'
+        '\t\t\t\t<freq>700</freq>\n'
+        '\t\t\t</highspeed>\n'
+        '\t\t</gpu>\n'
+        '\t</balanced>',
+        '\t<balanced extends="bias_power_save">\n'
+        '\t\t<enabled>true</enabled>\n'
+        '\t\t<cpu>\n'
+        '\t\t\t<enabled>true</enabled>\n'
+        '\t\t\t<apollo>\n'
+        '\t\t\t\t<governor>interactive</governor>\n'
+        '\t\t\t\t<freq_min>400000</freq_min>\n'
+        '\t\t\t\t<freq_hispeed>900000</freq_hispeed>\n'
+        '\t\t\t\t<freq_boost>0</freq_boost>\n'
+        '\t\t\t\t<governor_data>\n'
+        '\t\t\t\t\t<param_index>0</param_index>\n'
+        '\t\t\t\t\t<above_hispeed_delay>19000</above_hispeed_delay>\n'
+        '\t\t\t\t\t<boost>0</boost>\n'
+        '\t\t\t\t\t<boostpulse_duration>40000</boostpulse_duration>\n'
+        '\t\t\t\t\t<enforced_mode>0</enforced_mode>\n'
+        '\t\t\t\t\t<go_hispeed_load>85</go_hispeed_load>\n'
+        '\t\t\t\t\t<io_is_busy>0</io_is_busy>\n'
+        '\t\t\t\t\t<min_sample_time>40000</min_sample_time>\n'
+        '\t\t\t\t\t<mode>0</mode>\n'
+        '\t\t\t\t\t<target_loads>75</target_loads>\n'
+        '\t\t\t\t\t<timer_rate>20000</timer_rate>\n'
+        '\t\t\t\t\t<timer_slack>20000</timer_slack>\n'
+        '\t\t\t\t\t<single_cluster0_min_freq>0</single_cluster0_min_freq>\n'
+        '\t\t\t\t\t<single_enter_load>200</single_enter_load>\n'
+        '\t\t\t\t\t<single_enter_time>160000</single_enter_time>\n'
+        '\t\t\t\t\t<single_exit_load>90</single_exit_load>\n'
+        '\t\t\t\t\t<single_exit_time>80000</single_exit_time>\n'
+        '\t\t\t\t\t<multi_cluster0_min_freq>0</multi_cluster0_min_freq>\n'
+        '\t\t\t\t\t<multi_enter_load>800</multi_enter_load>\n'
+        '\t\t\t\t\t<multi_enter_time>80000</multi_enter_time>\n'
+        '\t\t\t\t\t<multi_exit_load>360</multi_exit_load>\n'
+        '\t\t\t\t\t<multi_exit_time>320000</multi_exit_time>\n'
+        '\t\t\t\t</governor_data>\n'
+        '\t\t\t</apollo>\n'
+        '\t\t\t<atlas>\n'
+        '\t\t\t\t<governor>interactive</governor>\n'
+        '\t\t\t\t<freq_min>400000</freq_min>\n'
+        '\t\t\t\t<freq_hispeed>1000000</freq_hispeed>\n'
+        '\t\t\t\t<freq_boost>0</freq_boost>\n'
+        '\t\t\t\t<governor_data>\n'
+        '\t\t\t\t\t<param_index>0</param_index>\n'
+        '\t\t\t\t\t<above_hispeed_delay>59000 1300000:39000 1700000:19000</above_hispeed_delay>\n'
+        '\t\t\t\t\t<boost>0</boost>\n'
+        '\t\t\t\t\t<boostpulse_duration>40000</boostpulse_duration>\n'
+        '\t\t\t\t\t<enforced_mode>0</enforced_mode>\n'
+        '\t\t\t\t\t<go_hispeed_load>89</go_hispeed_load>\n'
+        '\t\t\t\t\t<io_is_busy>0</io_is_busy>\n'
+        '\t\t\t\t\t<min_sample_time>40000</min_sample_time>\n'
+        '\t\t\t\t\t<mode>0</mode>\n'
+        '\t\t\t\t\t<target_loads>65 1500000:75</target_loads>\n'
+        '\t\t\t\t\t<timer_rate>20000</timer_rate>\n'
+        '\t\t\t\t\t<timer_slack>20000</timer_slack>\n'
+        '\t\t\t\t\t<single_cluster0_min_freq>800000</single_cluster0_min_freq>\n'
+        '\t\t\t\t\t<single_enter_load>95</single_enter_load>\n'
+        '\t\t\t\t\t<single_enter_time>199000</single_enter_time>\n'
+        '\t\t\t\t\t<single_exit_load>60</single_exit_load>\n'
+        '\t\t\t\t\t<single_exit_time>99000</single_exit_time>\n'
+        '\t\t\t\t\t<multi_cluster0_min_freq>1200000</multi_cluster0_min_freq>\n'
+        '\t\t\t\t\t<multi_enter_load>360</multi_enter_load>\n'
+        '\t\t\t\t\t<multi_enter_time>79000</multi_enter_time>\n'
+        '\t\t\t\t\t<multi_exit_load>240</multi_exit_load>\n'
+        '\t\t\t\t\t<multi_exit_time>299000</multi_exit_time>\n'
+        '\t\t\t\t</governor_data>\n'
+        '\t\t\t</atlas>\n'
+        '\t\t</cpu>\n'
+        '\t\t<hmp>\n'
+        '\t\t\t<semiboost>false</semiboost>\n'
+        '\t\t</hmp>\n'
+        '\t\t<gpu>\n'
+        '\t\t\t<highspeed>\n'
+        '\t\t\t\t<freq>600</freq>\n'
+        '\t\t\t\t<load>85</load>\n'
+        '\t\t\t</highspeed>\n'
+        '\t\t</gpu>\n'
+        '\t</balanced>',
+    ),
+])
+PY
+end
+
 export USE_CCACHE=1 CCACHE_DIR=/work/ccache CCACHE_EXEC=/usr/bin/ccache
 # compilers are re-downloaded every run (new mtime), so the default mtime check made every lookup a miss
 export CCACHE_COMPILERCHECK=content
