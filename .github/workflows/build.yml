@@ -7,6 +7,10 @@ on:
         description: lunch target
         default: lineage_zeroltespr-userdebug  # NexusOS 8.1 lives in TeamNexus vendor/lineage
 
+concurrency:
+  group: zeroltespr-build
+  cancel-in-progress: true  # a newer run cancels an older one (Antigravity kept starting parallel runs)
+
 jobs:
   build:
     runs-on: ubuntu-latest
